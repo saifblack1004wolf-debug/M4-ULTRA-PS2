@@ -7,6 +7,7 @@
 #include "FileSystem.h"
 #include "Path.h"
 #include "StringUtil.h"
+#include "pcsx2/Config.h"
 #include <cinttypes>
 #include <cstdio>
 #include <ctime>
