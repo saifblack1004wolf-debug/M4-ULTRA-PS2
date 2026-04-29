@@ -4566,12 +4566,21 @@ static void recRecompile(const u32 startpc)
 			break;
 		case 0x44: // FlushCache(mode)
 		case 0x64: // FlushCache (alternate)
-			// [iter244b] FlushCache: LOGO 展開rangeのみ JIT クリア。
-			// 全クリアは速度 10% まで低下するため、展開先 (0x30000-0x50000) に限定。
-			// Removal condition: カーネル自然boot後 (HLE not needed時)
-			Cpu->Clear(0x30000, 0x20000 / 4);
+		{
+			// [FIX] FlushCache must clear ALL JIT blocks when I-cache invalidation
+			// is requested (mode & 2), matching the interpreter path in
+			// R5900OpcodeImpl.cpp. The previous implementation only cleared
+			// 0x30000-0x50000 (128KB) to avoid a 10% speed hit, but this left
+			// stale JIT blocks after FMV playback causing black screen + choppy
+			// audio when gameplay code was loaded into memory outside that range.
+			// D-cache writeback (mode 0) does not affect compiled code.
+			const u32 fc_mode = cpuRegs.GPR.n.a0.UL[0];
+			if (fc_mode & 2) { // I-cache invalidation
+				Cpu->Clear(0, Ps2MemSize::MainRam / 4);
+			}
 			cpuRegs.GPR.n.v0.UL[0] = 0;
 			break;
+		}
 		case 0x61: { // Alloc(size) — memoryalloc
 			// 簡易 bump allocator: 0x01800000 から上方に割り当て
 			static u32 s_heap_ptr = 0x01800000u;
